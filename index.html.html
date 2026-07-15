@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zee.Food — Premium 3D Frozen Food</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Poppins Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Three.js for 3D graphics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #040f1d;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        /* Glassmorphism Navigation & UI Panels */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Hide scrollbars but keep functionality */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #040f1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 10;
+            pointer-events: none; /* Allows clicking UI elements underneath */
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- 3D Canvas Element -->
+    <div id="canvas-container"></div>
+
+    <!-- Background Cinematic Glows -->
+    <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-900/20 blur-[120px] pointer-events-none z-0"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-cyan-900/20 blur-[120px] pointer-events-none z-0"></div>
+
+    <!-- Header / Navigation Bar -->
+    <header class="fixed top-0 left-0 w-full z-50 glass-panel px-6 md:px-12 py-4 flex justify-between items-center">
+        <div class="text-2xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
+            Zee.Food
+        </div>
+        <nav class="hidden md:flex space-x-8 text-sm font-semibold tracking-wide text-gray-300">
+            <a href="#" class="hover:text-cyan-400 transition">Home</a>
+            <a href="#" class="hover:text-cyan-400 transition">Products</a>
+            <a href="#" class="hover:text-cyan-400 transition">Categories</a>
+            <a href="#" class="hover:text-cyan-400 transition">About</a>
+            <a href="#" class="hover:text-cyan-400 transition">Contact</a>
+        </nav>
+        <button class="px-5 py-2 rounded-full border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10 text-xs font-bold tracking-widest uppercase transition">
+            Shop Now
+        </button>
+    </header>
+
+    <!-- Main Hero Content Overlay -->
+    <main class="relative z-20 min-h-screen flex flex-col justify-between items-center px-4 py-24 md:py-32 select-none">
+        <!-- Spacer to push down -->
+        <div></div>
+
+        <!-- Center Text details -->
+        <div class="text-center max-w-4xl mx-auto">
+            <h1 class="animate-ui opacity-0 translate-y-8 text-4xl md:text-7xl font-extrabold tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-b from-white via-blue-100 to-blue-200">
+                Fresh Frozen Food <br> Delivered to Your Door
+            </h1>
+            <p class="animate-ui opacity-0 translate-y-8 mt-6 text-sm md:text-lg text-blue-200/60 max-w-xl mx-auto font-medium tracking-wide">
+                Premium Quality Frozen Chicken, Nuggets, Fries, Paratha, Samosa & More.
+            </p>
+
+            <div class="animate-ui opacity-0 translate-y-8 mt-10 flex flex-row gap-4 justify-center">
+                <button class="px-8 py-4 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold text-sm tracking-widest uppercase shadow-[0_0_20px_rgba(59,130,246,0.4)] hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] transition duration-300 transform hover:-translate-y-0.5">
+                    Order Now
+                </button>
+                <button class="px-8 py-4 rounded-full glass-panel text-white font-semibold text-sm tracking-widest uppercase hover:bg-white/10 transition duration-300">
+                    View Products
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer scroll text -->
+        <div class="animate-ui opacity-0 text-xs text-white/30 tracking-widest uppercase mt-8">
+            Move mouse to rotate 3D box • Scroll to explore
+        </div>
+    </main>
+
+    <!-- JS Logic for Three.js 3D Rendering & GSAP Animations -->
+    <script>
+        // --- 1. Three.js Setup ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        // Camera configuration
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+
+        // WebGL Renderer with Alpha Support
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // --- 2. Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.5);
+        dirLight1.position.set(5, 10, 5);
+        scene.add(dirLight1);
+
+        const pointLight = new THREE.PointLight(0x00d2ff, 2.0, 100);
+        pointLight.position.set(0, 3, 2);
+        scene.add(pointLight);
+
+        // --- 3. Creating the 3D Box (Frozen Food Product) ---
+        const geometry = new THREE.BoxGeometry(2.0, 2.8, 0.7);
+        
+        // Materials for different sides of the box
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x051329, roughness: 0.3, metalness: 0.5 });
+        const frontMat = new THREE.MeshStandardMaterial({ 
+            color: 0xffffff, 
+            roughness: 0.1, 
+            metalness: 0.1,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1
+        });
+
+        const materials = [
+            sideMat,  // Right
+            sideMat,  // Left
+            sideMat,  // Top
+            sideMat,  // Bottom
+            frontMat, // Front (Main Label Face)
+            sideMat   // Back
+        ];
+
+        const foodBox = new THREE.Mesh(geometry, materials);
+        scene.add(foodBox);
+
+        // --- 4. Creating Ice Dust/Snowfall System ---
+        const particleCount = 200;
+        const particleGeo = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+
+        for (let i = 0; i < particleCount * 3; i += 3) {
+            positions[i] = (Math.random() - 0.5) * 10;
+            positions[i+1] = (Math.random() - 0.5) * 10;
+            positions[i+2] = (Math.random() - 0.5) * 5;
+        }
+
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+        const particleMat = new THREE.PointsMaterial({
+            size: 0.035,
+            color: 0x87ceeb,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        const snowParticles = new THREE.Points(particleGeo, particleMat);
+        scene.add(snowParticles);
+
+        // --- 5. Mouse Interaction Variables ---
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetX = 0;
+        let targetY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) - 0.5;
+            mouseY = (e.clientY / window.innerHeight) - 0.5;
+        });
+
+        // --- 6. The Real-Time Animation Loop ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            // Smooth interpolation (lerp) calculations for rotation physics
+            targetX = mouseY * 0.5;
+            targetY = mouseX * 0.5 + (elapsedTime * 0.1); // Slow passive rotating spine
+
+            foodBox.rotation.x += (targetX - foodBox.rotation.x) * 0.05;
+            foodBox.rotation.y += (targetY - foodBox.rotation.y) * 0.05;
+
+            // Micro-floating bounce pattern (smooth sin wave)
+            foodBox.position.y = Math.sin(elapsedTime * 1.5) * 0.12;
+
+            // Move the background snow particles gently downwards
+            const posAttr = particleGeo.attributes.position;
+            for (let i = 0; i < particleCount; i++) {
+                let y = posAttr.getY(i);
+                let x = posAttr.getX(i);
+
+                y -= 0.008; // slow downward drift
+                x += Math.sin(elapsedTime + i) * 0.001; // subtle sway
+
+                if (y < -5) {
+                    y = 5; // Reset back to top
+                    x = (Math.random() - 0.5) * 10;
+                }
+                posAttr.setY(i, y);
+                posAttr.setX(i, x);
+            }
+            posAttr.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+
+        // --- 7. Responsiveness Adjustments ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start 3D Engine loop
+        animate();
+
+        // --- 8. GSAP Animations for Clean Text Fade-ins ---
+        window.addEventListener('DOMContentLoaded', () => {
+            gsap.to(".animate-ui", {
+                opacity: 1,
+                y: 0,
+                duration: 1.2,
+                stagger: 0.15,
+                ease: "power4.out",
+                delay: 0.3
+            });
+        });
+    </script>
+</body>
+</html>
+<!-- PRODUCT 1 -->
+<div class="glass-panel p-6 rounded-3xl relative group hover:shadow-[0_0_30px_rgba(59,130,246,0.3)] transition duration-300 transform hover:-translate-y-2">
+    <!-- Image -->
+    <div class="h-48 flex items-center justify-center overflow-hidden rounded-2xl bg-blue-950/40 mb-6">
+        <img src="https://images.unsplash.com/photo-1562967914-608f82629af1?w=400" alt="Crispy Nuggets" class="object-cover h-full w-full group-hover:scale-110 transition duration-500">
+    </div>
+    <!-- Name -->
+    <h3 class="text-xl font-bold">Crispy Nuggets</h3>
+    <!-- Rating & Price -->
+    <div class="flex justify-between items-center mt-3">
+        <span class="text-yellow-400">⭐⭐⭐⭐⭐ 5.0</span>
+        <span class="text-cyan-400 font-bold text-lg">$12.99</span>
+    </div>
+    <!-- Button -->
+    <button class="w-full mt-6 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 font-semibold text-sm hover:shadow-[0_0_15px_rgba(59,130,246,0.5)] transition">
+        Add to Cart
+    </button>
+</div>
